@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Citizen Registration — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-shell wide">
+  <div class="auth-card">
+    <span class="auth-badge">Citizen Registration</span>
+    <h1 class="auth-title">Join NagarGlow</h1>
+    <p class="auth-subtitle">Create a citizen account to submit geotagged streetlight complaints.</p>
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="name">Full Name</label>
+          <input type="text" id="name" name="name" class="form-control" required placeholder="Priya Sharma">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phone">Phone Number</label>
+          <input type="text" id="phone" name="phone" class="form-control" placeholder="+91 98100 00000">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="form-control" required placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ward">Neighborhood Ward</label>
+          <select id="ward" name="ward" class="form-control">
+            {% for ward in wards %}
+              <option value="{{ ward }}">{{ ward }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="address">Street Address</label>
+        <input type="text" id="address" name="address" class="form-control" placeholder="House/Street details">
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" id="password" name="password" class="form-control" required minlength="6" placeholder="Min. 6 characters">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirm_password">Confirm Password</label>
+          <input type="password" id="confirm_password" name="confirm_password" class="form-control" required minlength="6" placeholder="Re-enter password">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">Create Citizen Account</button>
+    </form>
+
+    <div class="auth-links">
+      <span>Already registered? <a href="{{ url_for('auth.login') }}">Sign in here</a></span>
+    </div>
+  </div>
+</div>
+{% endblock %}

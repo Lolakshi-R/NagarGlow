@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Worker Login — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-card">
+    <span class="auth-badge worker">Field Technician Portal</span>
+    <h1 class="auth-title">Worker Sign In</h1>
+    <p class="auth-subtitle">Navigate to assigned poles, log replaced hardware parts, and upload repair proof.</p>
+
+    <form method="POST" action="{{ url_for('auth.worker_login') }}">
+      <div class="form-group">
+        <label class="form-label" for="email">Technician Email</label>
+        <input type="email" id="email" name="email" class="form-control" required placeholder="worker@nagarglow.in">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input type="password" id="password" name="password" class="form-control" required placeholder="Enter password">
+      </div>
+      <button type="submit" class="btn btn-teal" style="width:100%;">Open Field Portal</button>
+    </form>
+
+    <div class="demo-box flex-between">
+      <div><strong>Demo Technician:</strong> <code>worker@nagarglow.in</code> / <code>worker123</code></div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('email').value='worker@nagarglow.in'; document.getElementById('password').value='worker123';">Auto-Fill</button>
+    </div>
+
+    <div class="auth-links">
+      <a href="{{ url_for('auth.login') }}">&larr; Citizen Login</a>
+      <a href="{{ url_for('auth.admin_login') }}">Admin Portal &rarr;</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

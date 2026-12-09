@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Complaint Register — NagarGlow e-Governance{% endblock %}
+{% block admin_breadcrumb %}Complaint Register{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Official Complaint Register</h1>
+    <p class="page-subtitle">Review docketed grievances, monitor SLA deadlines, and issue field work orders.</p>
+  </div>
+  <div class="flex-gap">
+    <form method="POST" action="{{ url_for('admin.auto_dispatch_all') }}">
+      <button type="submit" class="btn btn-primary">Auto-Dispatch Pending</button>
+    </form>
+    <a href="{{ url_for('admin.export_reports', status=selected_status, ward=selected_ward, priority=selected_priority) }}" class="btn btn-secondary">Export Filtered CSV</a>
+  </div>
+</div>
+
+<div class="card mb-2">
+  <form method="GET" action="{{ url_for('admin.complaints') }}" class="filter-bar">
+    <div class="form-group">
+      <label class="form-label" for="search">Search Docket</label>
+      <input type="text" id="search" name="search" value="{{ search_term }}" class="form-control" placeholder="Ticket ID, pole, street...">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="status">Status</label>
+      <select id="status" name="status" class="form-control">
+        <option value="all" {{ 'selected' if selected_status == 'all' }}>All</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {{ 'selected' if selected_status == s }}>{{ s.replace('_', ' ').title() }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="priority">Priority</label>
+      <select id="priority" name="priority" class="form-control">
+        <option value="all" {{ 'selected' if selected_priority == 'all' }}>All</option>
+        {% for p in priorities %}
+          <option value="{{ p }}" {{ 'selected' if selected_priority == p }}>{{ p.title() }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="ward">Ward</label>
+      <select id="ward" name="ward" class="form-control">
+        <option value="all" {{ 'selected' if selected_ward == 'all' }}>All Wards</option>
+        {% for w in wards %}
+          <option value="{{ w }}" {{ 'selected' if selected_ward == w }}>{{ w }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Apply Filter</button>
+    <a href="{{ url_for('admin.complaints') }}" class="btn btn-outline">Reset</a>
+  </form>
+</div>
+
+<div class="card">
+  {% if complaints %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Docket ID</th>
+          <th>Fault &amp; Location</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>SLA Status</th>
+          <th>Assigned Crew</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in complaints %}
+        <tr data-complaint-row>
+          <td>
+            <strong class="ticket-code">{{ c.ticket_id }}</strong>
+            <div class="text-muted" style="font-size:0.74rem;">{{ c.upvotes }} votes</div>
+          </td>
+          <td>
+            <div><strong>{{ c.title }}</strong></div>
+            <div class="text-muted" style="font-size:0.82rem;">{{ c.address }} &bull; {{ c.ward }}</div>
+          </td>
+          <td><span class="badge {{ priority_badge_class(c.priority) }}">{{ c.priority }}</span></td>
+          <td><span class="badge {{ status_badge_class(c.status) }}">{{ c.status.replace('_', ' ') }}</span></td>
+          <td>
+            <span class="badge {{ 'badge-rejected' if c.is_sla_breached or c.is_escalated else 'badge-resolved' }}">
+              {{ c.sla_status_label }}
+            </span>
+          </td>
+          <td>{{ c.worker.name if c.worker else 'Unassigned' }}</td>
+          <td>
+            <div class="flex-gap">
+              <a href="{{ url_for('admin.complaint_details', complaint_id=c.id) }}" class="btn btn-outline btn-sm">Inspect</a>
+              <a href="{{ url_for('admin.assign_worker', complaint_id=c.id) }}" class="btn btn-primary btn-sm">Dispatch</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No complaint records match the selected filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

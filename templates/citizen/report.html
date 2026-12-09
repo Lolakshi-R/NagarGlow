@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Report Streetlight Issue — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/citizen.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Report a Streetlight Issue</h1>
+    <p class="page-subtitle">Select a registered smart pole or pin GPS coordinates on the map and attach photo evidence.</p>
+  </div>
+  <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline">&larr; Back to Dashboard</a>
+</div>
+
+<form method="POST" action="{{ url_for('citizen.report') }}" enctype="multipart/form-data">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Issue Details</h2></div>
+
+      {% if poles %}
+      <div class="form-group" style="background:#f8fafc; border:1px solid var(--border-subtle); padding:0.75rem; border-radius:8px;">
+        <label class="form-label" for="smartPoleSelect">Quick-Select Registered Smart Pole (Auto-Fills GPS &amp; Address)</label>
+        <select id="smartPoleSelect" class="form-control">
+          <option value="">-- Optional: Pick a Smart Pole from Asset Registry --</option>
+          {% for p in poles %}
+            <option value="{{ p.pole_code }}" data-ward="{{ p.ward }}" data-address="{{ p.location_name }}" data-lat="{{ p.latitude }}" data-lng="{{ p.longitude }}">
+              {{ p.pole_code }} &mdash; {{ p.location_name }} ({{ p.ward }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label" for="title">Short Title *</label>
+        <input type="text" id="title" name="title" class="form-control" required placeholder="e.g., Dark pole near Central Park Gate 3">
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="category">Fault Category</label>
+          <select id="category" name="category" class="form-control">
+            {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="priority">Severity / Priority</label>
+          <select id="priority" name="priority" class="form-control">
+            {% for pri in priorities %}
+              <option value="{{ pri }}" {{ 'selected' if pri == 'medium' }}>{{ pri.title() }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="ward">Ward / Zone</label>
+          <select id="ward" name="ward" class="form-control">
+            {% for ward in wards %}
+              <option value="{{ ward }}" {{ 'selected' if ward == current_user.ward }}>{{ ward }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pole_number">Pole ID (Optional)</label>
+          <input type="text" id="pole_number" name="pole_number" class="form-control mono" placeholder="e.g., GP-104">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="address">Street / Landmark Address *</label>
+        <input type="text" id="address" name="address" class="form-control" required placeholder="Exact street, crossing, or landmark">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="description">Description *</label>
+        <textarea id="description" name="description" class="form-control" required placeholder="Describe the fault, duration, or safety hazard..."></textarea>
+      </div>
+
+      <div class="card-header mt-2"><h2 class="card-title">Photo Evidence</h2></div>
+      <div class="form-group">
+        <label class="form-label" for="photo">Upload Photo from Device</label>
+        <input type="file" id="photo" name="photo" class="form-control" accept="image/*">
+      </div>
+
+      <div class="camera-panel">
+        <div class="flex-between">
+          <strong style="font-size:0.9rem;">Or Capture Live Camera Photo</strong>
+          <div class="flex-gap">
+            <button type="button" id="startCamBtn" class="btn btn-outline btn-sm">Open Camera</button>
+            <button type="button" id="captureCamBtn" class="btn btn-primary btn-sm" disabled>Capture</button>
+            <button type="button" id="stopCamBtn" class="btn btn-outline btn-sm" disabled>Stop</button>
+          </div>
+        </div>
+        <video id="camVideo" class="camera-preview" autoplay playsinline></video>
+        <canvas id="camCanvas" style="display:none;"></canvas>
+        <input type="hidden" id="capturedImageInput" name="captured_image">
+        <img id="capturedPreviewImg" class="camera-preview" alt="Captured complaint photo">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">GPS Location Pin</h2>
+        <button type="button" id="detectGpsBtn" class="btn btn-teal btn-sm">Detect My GPS</button>
+      </div>
+      <p id="gpsStatus" class="text-muted" style="font-size:0.86rem; margin-top:0;">
+        Click on the map, pick a smart pole, or press "Detect My GPS" to pin the streetlight pole.
+      </p>
+
+      <div id="pickerMap" class="map-box mb-2"></div>
+
+      <div class="grid-2 mt-2">
+        <div class="form-group">
+          <label class="form-label" for="latitude">Latitude</label>
+          <input type="text" id="latitude" name="latitude" class="form-control mono" value="28.613900">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="longitude">Longitude</label>
+          <input type="text" id="longitude" name="longitude" class="form-control mono" value="77.209000">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary mt-2" style="width:100%; padding:0.8rem;">
+        Submit Streetlight Complaint
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/gps.js') }}"></script>
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const picker = window.NagarGlowMap.initPicker("pickerMap", "latitude", "longitude");
+  const gpsBtn = document.getElementById("detectGpsBtn");
+  if (gpsBtn) {
+    gpsBtn.addEventListener("click", () => {
+      window.NagarGlowGPS.detectLocation("latitude", "longitude", "gpsStatus", (lat, lng) => {
+        if (picker) picker.setPoint(lat, lng);
+      });
+    });
+  }
+
+  const poleSelect = document.getElementById("smartPoleSelect");
+  if (poleSelect) {
+    poleSelect.addEventListener("change", () => {
+      const opt = poleSelect.options[poleSelect.selectedIndex];
+      if (!opt || !opt.value) return;
+      document.getElementById("pole_number").value = opt.value;
+      document.getElementById("ward").value = opt.dataset.ward || "";
+      document.getElementById("address").value = opt.dataset.address || "";
+      const lat = parseFloat(opt.dataset.lat);
+      const lng = parseFloat(opt.dataset.lng);
+      if (!isNaN(lat) && !isNaN(lng)) {
+        document.getElementById("latitude").value = lat.toFixed(6);
+        document.getElementById("longitude").value = lng.toFixed(6);
+        if (picker) picker.setPoint(lat, lng);
+        document.getElementById("gpsStatus").textContent = `Smart Pole ${opt.value} selected (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+      }
+    });
+  }
+
+  window.NagarGlowCamera.init({
+    startBtnId: "startCamBtn",
+    captureBtnId: "captureCamBtn",
+    stopBtnId: "stopCamBtn",
+    videoId: "camVideo",
+    canvasId: "camCanvas",
+    hiddenInputId: "capturedImageInput",
+    previewImgId: "capturedPreviewImg"
+  });
+});
+</script>
+{% endblock %}

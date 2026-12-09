@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Live GIS Outage Map — NagarGlow e-Governance{% endblock %}
+{% block admin_breadcrumb %}Live GIS Outage Map{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Live GIS Streetlight &amp; Outage Telemetry Map</h1>
+    <p class="page-subtitle">Unified spatial view of complaint dockets, smart LED poles, and active municipal field crews.</p>
+  </div>
+  <button type="button" id="refreshMapBtn" class="btn btn-secondary">Refresh GIS Telemetry</button>
+</div>
+
+<div class="card mb-2">
+  <div class="flex-between">
+    <div class="flex-gap" style="font-size:0.84rem;">
+      <span class="badge badge-pending">Pending Docket</span>
+      <span class="badge badge-assigned">Assigned</span>
+      <span class="badge badge-progress">In Progress</span>
+      <span class="badge badge-resolved">Resolved / Operational Pole</span>
+      <span class="badge" style="background:#ccfbf1; color:#115e59;">Teal Pin = Field Crew</span>
+    </div>
+    <div class="flex-gap" style="font-size:0.84rem; font-weight:600;">
+      <label><input type="checkbox" id="toggleComplaintsLayer" checked> Complaints ({{ complaints|length }})</label>
+      <label><input type="checkbox" id="togglePolesLayer" checked> Smart Poles ({{ poles|length }})</label>
+      <label><input type="checkbox" id="toggleWorkersLayer" checked> Field Crews ({{ workers|length }})</label>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div id="liveMapContainer" class="map-box" style="height:540px;"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const complaints = {{ complaints | tojson }};
+  const workers = {{ workers | tojson }};
+  const poles = {{ poles | tojson }};
+  const ctrl = window.NagarGlowMap.initLiveMap("liveMapContainer", complaints, workers, poles);
+  if (ctrl) {
+    const bindToggle = (id, layer) => {
+      const cb = document.getElementById(id);
+      if (!cb) return;
+      cb.addEventListener("change", () => {
+        if (cb.checked) ctrl.map.addLayer(layer);
+        else ctrl.map.removeLayer(layer);
+      });
+    };
+    bindToggle("toggleComplaintsLayer", ctrl.complaintLayer);
+    bindToggle("togglePolesLayer", ctrl.poleLayer);
+    bindToggle("toggleWorkersLayer", ctrl.workerLayer);
+  }
+});
+</script>
+{% endblock %}

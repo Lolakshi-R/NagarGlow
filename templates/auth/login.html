@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Citizen Login — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-card">
+    <span class="auth-badge">Citizen Portal</span>
+    <h1 class="auth-title">Welcome Back</h1>
+    <p class="auth-subtitle">Sign in to report streetlight outages, confirm local faults, and verify repairs.</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="form-control" required placeholder="citizen@nagarglow.in">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input type="password" id="password" name="password" class="form-control" required placeholder="Enter password">
+      </div>
+      <div class="form-group">
+        <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.88rem;">
+          <input type="checkbox" name="remember" value="1"> Keep me signed in
+        </label>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Sign In as Citizen</button>
+    </form>
+
+    <div class="demo-box flex-between">
+      <div><strong>Demo Citizen:</strong> <code>citizen@nagarglow.in</code> / <code>citizen123</code></div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('email').value='citizen@nagarglow.in'; document.getElementById('password').value='citizen123';">Auto-Fill</button>
+    </div>
+
+    <div class="auth-links">
+      <a href="{{ url_for('auth.register') }}">Create new account</a>
+      <a href="{{ url_for('auth.worker_login') }}">Worker Login &rarr;</a>
+      <a href="{{ url_for('auth.admin_login') }}">Admin Login &rarr;</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

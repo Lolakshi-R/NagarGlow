@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Worker Dashboard — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/worker.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="duty-banner">
+  <div>
+    <h1 style="margin:0 0 0.25rem; font-size:1.45rem;">Field Portal &mdash; {{ current_user.name }}</h1>
+    <div style="color:#cbd5e1; font-size:0.9rem;">
+      {{ current_user.specialization }} &bull; {{ current_user.ward }} &bull;
+      Current Status: <strong>{{ 'Available for Dispatch' if current_user.is_available else 'Busy / Off-Shift' }}</strong>
+    </div>
+  </div>
+  <form method="POST" action="{{ url_for('worker.toggle_availability') }}">
+    <button type="submit" class="btn {{ 'btn-primary' if not current_user.is_available else 'btn-outline' }}" style="{{ 'color:#fff; border-color:rgba(255,255,255,0.35);' if current_user.is_available else '' }}">
+      {{ 'Switch to Busy / Off-Shift' if current_user.is_available else 'Go Available' }}
+    </button>
+  </form>
+</div>
+
+<section class="grid-4 mb-2">
+  <div class="stat-card blue">
+    <div class="stat-label">Active Queue</div>
+    <div class="stat-value">{{ stats.total_active }}</div>
+    <div class="stat-meta">Open field dispatches</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Newly Assigned</div>
+    <div class="stat-value">{{ stats.assigned }}</div>
+    <div class="stat-meta">Ready for site visit</div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-label">In Progress</div>
+    <div class="stat-value">{{ stats.in_progress }}</div>
+    <div class="stat-meta">Repairs underway</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Completed</div>
+    <div class="stat-value">{{ stats.completed }}</div>
+    <div class="stat-meta">Verified closures</div>
+  </div>
+</section>
+
+<div class="card mt-3">
+  <div class="card-header">
+    <h2 class="card-title">Active Assigned Tasks</h2>
+    <a href="{{ url_for('worker.assigned_tasks') }}" class="btn btn-outline btn-sm">View All Tasks</a>
+  </div>
+
+  {% if active_tasks %}
+  <div class="grid-2">
+    {% for t in active_tasks %}
+    <div class="task-card">
+      <div class="flex-between">
+        <strong class="ticket-code">{{ t.ticket_id }}</strong>
+        <div class="flex-gap">
+          <span class="badge {{ priority_badge_class(t.priority) }}">{{ t.priority }}</span>
+          <span class="badge {{ status_badge_class(t.status) }}">{{ t.status.replace('_', ' ') }}</span>
+        </div>
+      </div>
+      <div><strong>{{ t.title }}</strong></div>
+      <div class="task-card-meta">{{ t.address }} &bull; {{ t.ward }}</div>
+      <div class="flex-gap mt-1">
+        <a href="{{ url_for('worker.task_details', complaint_id=t.id) }}" class="btn btn-outline btn-sm">Inspect</a>
+        <a href="{{ url_for('worker.update_status', complaint_id=t.id) }}" class="btn btn-teal btn-sm">Update Status</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">No active streetlight repairs assigned to you right now.</div>
+  {% endif %}
+</div>
+{% endblock %}

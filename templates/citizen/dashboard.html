@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Citizen Dashboard — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/citizen.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome, {{ current_user.name }}</h1>
+    <p class="page-subtitle">{{ current_user.ward or "Citizen Account" }} &bull; Track your lighting reports and neighborhood safety</p>
+  </div>
+  <div class="flex-gap">
+    <a href="{{ url_for('citizen.track_complaint') }}" class="btn btn-outline">Track Ticket ID</a>
+    <a href="{{ url_for('citizen.report') }}" class="btn btn-primary">+ Report New Issue</a>
+  </div>
+</div>
+
+<section class="grid-4 mb-2">
+  <div class="stat-card">
+    <div class="stat-label">Submitted</div>
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-meta">Total complaints filed</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">Pending Review</div>
+    <div class="stat-value">{{ stats.pending }}</div>
+    <div class="stat-meta">Awaiting technician dispatch</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label">In Progress</div>
+    <div class="stat-value">{{ stats.active }}</div>
+    <div class="stat-meta">Assigned or under repair</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Resolved</div>
+    <div class="stat-value">{{ stats.resolved }}</div>
+    <div class="stat-meta">Streetlights restored</div>
+  </div>
+</section>
+
+<div class="card mt-3">
+  <div class="card-header">
+    <h2 class="card-title">Recent Complaints</h2>
+    <a href="{{ url_for('citizen.my_complaints') }}" class="btn btn-outline btn-sm">View All</a>
+  </div>
+
+  {% if recent_complaints %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Ticket ID</th>
+          <th>Issue</th>
+          <th>Category</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Reported</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in recent_complaints %}
+        <tr>
+          <td><strong class="ticket-code">{{ c.ticket_id }}</strong></td>
+          <td>{{ c.title }}</td>
+          <td>{{ c.category }}</td>
+          <td><span class="badge {{ priority_badge_class(c.priority) }}">{{ c.priority }}</span></td>
+          <td><span class="badge {{ status_badge_class(c.status) }}">{{ c.status.replace('_', ' ') }}</span></td>
+          <td>{{ format_datetime(c.created_at) }}</td>
+          <td><a href="{{ url_for('citizen.complaint_details', complaint_id=c.id) }}" class="btn btn-outline btn-sm">Details</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>You have not reported any streetlight issues yet.</p>
+    <a href="{{ url_for('citizen.report') }}" class="btn btn-primary">Report Your First Issue</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

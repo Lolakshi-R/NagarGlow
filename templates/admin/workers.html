@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Field Crew Roster — NagarGlow e-Governance{% endblock %}
+{% block admin_breadcrumb %}Field Crew Roster{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Municipal Field Crew Roster</h1>
+    <p class="page-subtitle">Manage electrical technicians, duty availability, active assignments, and ward coverage.</p>
+  </div>
+  <a href="{{ url_for('admin.add_worker') }}" class="btn btn-secondary">+ Register Technician</a>
+</div>
+
+<div class="card">
+  {% if worker_rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Technician &amp; Contact</th>
+          <th>Assigned Ward</th>
+          <th>Trade Specialization</th>
+          <th>Duty Status</th>
+          <th>Active Tasks</th>
+          <th>Resolved</th>
+          <th>Administrative Controls</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in worker_rows %}
+        {% set w = row.worker %}
+        <tr>
+          <td>
+            <div><strong>{{ w.name }}</strong></div>
+            <div class="text-muted" style="font-size:0.82rem;">{{ w.email }} &bull; {{ w.phone or '—' }}</div>
+          </td>
+          <td>{{ w.ward }}</td>
+          <td>{{ w.specialization }}</td>
+          <td>
+            {% if not w.is_active_account %}
+              <span class="badge badge-rejected">Deactivated</span>
+            {% elif w.is_available %}
+              <span class="badge badge-resolved">On Duty</span>
+            {% else %}
+              <span class="badge badge-pending">Busy / Off-Shift</span>
+            {% endif %}
+          </td>
+          <td><strong>{{ row.active_load }}</strong></td>
+          <td>{{ row.resolved_count }}</td>
+          <td>
+            <div class="flex-gap">
+              <form method="POST" action="{{ url_for('admin.workers') }}">
+                <input type="hidden" name="worker_id" value="{{ w.id }}">
+                <input type="hidden" name="action" value="toggle_availability">
+                <button type="submit" class="btn btn-outline btn-sm">Toggle Duty</button>
+              </form>
+              <form method="POST" action="{{ url_for('admin.workers') }}">
+                <input type="hidden" name="worker_id" value="{{ w.id }}">
+                <input type="hidden" name="action" value="toggle_active">
+                <button type="submit" class="btn btn-outline btn-sm">{{ 'Deactivate' if w.is_active_account else 'Activate' }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No field technicians registered yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

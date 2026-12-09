@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Smart Pole Inventory — NagarGlow e-Governance{% endblock %}
+{% block admin_breadcrumb %}Smart Pole Asset Inventory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Smart Streetlight Asset &amp; IoT Registry</h1>
+    <p class="page-subtitle">Monitor municipal LED poles, IoT controller health, wattage, energy savings, and CSR corridor partners.</p>
+  </div>
+</div>
+
+<section class="grid-4 mb-2">
+  <div class="stat-card">
+    <div class="stat-label">Registered Poles</div>
+    <div class="stat-value">{{ metrics.total_poles }}</div>
+    <div class="stat-meta">Smart LED &amp; Solar assets</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Operational Uptime</div>
+    <div class="stat-value">{{ metrics.grid_uptime_pct }}%</div>
+    <div class="stat-meta">{{ metrics.operational_poles }} poles glowing</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">Faulty / Maintenance</div>
+    <div class="stat-value">{{ metrics.faulty_poles }}</div>
+    <div class="stat-meta">Linked to active tickets</div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-label">Monthly Energy Saved</div>
+    <div class="stat-value">{{ metrics.monthly_kwh_saved }} <span style="font-size:0.95rem;">kWh</span></div>
+    <div class="stat-meta">{{ metrics.co2_offset_kg }} kg CO&#8322; offset</div>
+  </div>
+</section>
+
+<div class="grid-2 mt-3" style="grid-template-columns: 1.55fr 0.85fr;">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Municipal Pole Registry ({{ poles|length }})</h2>
+    </div>
+    <form method="GET" action="{{ url_for('admin.poles') }}" class="filter-bar mb-2">
+      <div class="form-group">
+        <label class="form-label" for="ward">Ward</label>
+        <select id="ward" name="ward" class="form-control">
+          <option value="all" {{ 'selected' if selected_ward == 'all' }}>All Wards</option>
+          {% for w in wards %}
+            <option value="{{ w }}" {{ 'selected' if selected_ward == w }}>{{ w }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="status">Health Status</label>
+        <select id="status" name="status" class="form-control">
+          <option value="all" {{ 'selected' if selected_status == 'all' }}>All</option>
+          {% for s in pole_statuses %}
+            <option value="{{ s }}" {{ 'selected' if selected_status == s }}>{{ s.title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-secondary">Filter</button>
+    </form>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Pole ID</th>
+            <th>Location &amp; Ward</th>
+            <th>Fixture</th>
+            <th>CSR / Corridor</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in poles %}
+          <tr>
+            <td>
+              <strong class="ticket-code">{{ p.pole_code }}</strong>
+              <div class="text-muted mono" style="font-size:0.74rem;">{{ p.controller_id }}</div>
+            </td>
+            <td>
+              <div>{{ p.location_name }}</div>
+              <div class="text-muted" style="font-size:0.78rem;">{{ p.ward }}</div>
+            </td>
+            <td>
+              <div>{{ p.lamp_type }}</div>
+              <div class="text-muted" style="font-size:0.78rem;">{{ p.energy_kwh_saved_monthly }} kWh/mo saved</div>
+            </td>
+            <td style="font-size:0.82rem;">{{ p.csr_partner }}</td>
+            <td>
+              <span class="badge {{ 'badge-resolved' if p.status == 'operational' else ('badge-pending' if p.status == 'maintenance' else 'badge-rejected') }}">
+                {{ p.status }}
+              </span>
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.poles') }}" class="flex-gap">
+                <input type="hidden" name="action" value="update_status">
+                <input type="hidden" name="pole_id" value="{{ p.id }}">
+                <select name="status" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.78rem; width:auto;">
+                  {% for s in pole_statuses %}
+                    <option value="{{ s }}" {{ 'selected' if p.status == s }}>{{ s.title() }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline btn-sm">Set</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Commission New Smart Pole</h2></div>
+    <form method="POST" action="{{ url_for('admin.poles') }}">
+      <input type="hidden" name="action" value="add_pole">
+      <div class="form-group">
+        <label class="form-label" for="pole_code">Pole Asset Code *</label>
+        <input type="text" id="pole_code" name="pole_code" class="form-control mono" required placeholder="e.g., IE-405">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="add_ward">Ward Jurisdiction</label>
+        <select id="add_ward" name="ward" class="form-control">
+          {% for w in wards %}
+            <option value="{{ w }}">{{ w }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="location_name">Street / Corridor Name *</label>
+        <input type="text" id="location_name" name="location_name" class="form-control" required placeholder="Industrial Estate Gate 2">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="lamp_type">Luminaire Type</label>
+          <select id="lamp_type" name="lamp_type" class="form-control">
+            {% for lt in lamp_types %}
+              <option value="{{ lt }}">{{ lt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="wattage">Wattage (W)</label>
+          <input type="number" id="wattage" name="wattage" class="form-control" value="90" min="20" max="400">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="csr_partner">Sponsor / CSR Corridor</label>
+        <input type="text" id="csr_partner" name="csr_partner" class="form-control" value="Municipal Smart Grid">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="latitude">Latitude</label>
+          <input type="text" id="latitude" name="latitude" class="form-control" value="28.6139">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="longitude">Longitude</label>
+          <input type="text" id="longitude" name="longitude" class="form-control" value="77.2090">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-secondary" style="width:100%;">Register Smart Pole</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

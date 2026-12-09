@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Municipal Command Center — NagarGlow e-Governance{% endblock %}
+{% block admin_breadcrumb %}Command Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Municipal Command Center</h1>
+    <p class="page-subtitle">Directorate of Public Lighting &bull; SLA compliance, smart pole uptime, and automated crew dispatch.</p>
+  </div>
+  <div class="flex-gap">
+    <form method="POST" action="{{ url_for('admin.auto_dispatch_all') }}">
+      <button type="submit" class="btn btn-primary">Auto-Dispatch All Pending</button>
+    </form>
+    <a href="{{ url_for('admin.live_map') }}" class="btn btn-outline">Live GIS Map</a>
+    <a href="{{ url_for('admin.add_worker') }}" class="btn btn-secondary">+ Register Technician</a>
+  </div>
+</div>
+
+{% if metrics.critical_open > 0 or metrics.escalated_open > 0 %}
+<div class="gov-notice-banner">
+  <div>
+    <strong>Priority Safety &amp; SLA Directive:</strong>
+    {{ metrics.critical_open }} critical hazard(s) and {{ metrics.escalated_open }} escalated/SLA-sensitive docket(s) require immediate field action.
+  </div>
+  <a href="{{ url_for('admin.complaints', priority='critical') }}" class="btn btn-primary btn-sm">Review Priority Queue</a>
+</div>
+{% endif %}
+
+<section class="grid-4 mb-2">
+  <div class="stat-card">
+    <div class="stat-label">Grid Uptime &amp; Poles</div>
+    <div class="stat-value">{{ metrics.grid_uptime_pct }}%</div>
+    <div class="stat-meta">{{ metrics.operational_poles }}/{{ metrics.total_poles }} smart poles operational</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">Pending / Escalated</div>
+    <div class="stat-value">{{ metrics.pending }}</div>
+    <div class="stat-meta">{{ metrics.escalated_open }} escalated &bull; {{ metrics.critical_open }} critical</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">SLA Compliance</div>
+    <div class="stat-value">{{ metrics.sla_compliance_rate }}%</div>
+    <div class="stat-meta">{{ metrics.resolution_rate }}% resolved &bull; {{ metrics.avg_resolution_hours }}h avg</div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-label">ESG &amp; Crew Readiness</div>
+    <div class="stat-value">{{ metrics.available_workers }}/{{ metrics.total_workers }}</div>
+    <div class="stat-meta">{{ metrics.monthly_kwh_saved }} kWh/mo &bull; {{ metrics.co2_offset_kg }} kg CO&#8322;</div>
+  </div>
+</section>
+
+<div class="grid-2 mt-3">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Pending Dispatch Register</h2>
+      <a href="{{ url_for('admin.complaints', status='pending') }}" class="btn btn-outline btn-sm">View Full Queue</a>
+    </div>
+    {% if pending_complaints %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Docket ID</th>
+            <th>Issue &amp; Ward</th>
+            <th>Priority / SLA</th>
+            <th>Order</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in pending_complaints %}
+          <tr>
+            <td>
+              <strong class="ticket-code">{{ c.ticket_id }}</strong>
+              <div class="text-muted" style="font-size:0.75rem;">{{ c.upvotes }} confirmations</div>
+            </td>
+            <td>
+              <div>{{ c.title }}</div>
+              <div class="text-muted" style="font-size:0.8rem;">{{ c.ward }}</div>
+            </td>
+            <td>
+              <span class="badge {{ priority_badge_class(c.priority) }}">{{ c.priority }}</span>
+              <div class="text-muted" style="font-size:0.75rem; margin-top:0.2rem;">{{ c.sla_status_label }}</div>
+            </td>
+            <td><a href="{{ url_for('admin.assign_worker', complaint_id=c.id) }}" class="btn btn-primary btn-sm">Dispatch</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">All pending complaints have been assigned to field units.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Municipal Log</h2>
+      <a href="{{ url_for('admin.complaints') }}" class="btn btn-outline btn-sm">Full Register</a>
+    </div>
+    {% if recent_complaints %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Docket ID</th>
+            <th>Status</th>
+            <th>SLA</th>
+            <th>Crew</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in recent_complaints %}
+          <tr>
+            <td>
+              <strong class="ticket-code">{{ c.ticket_id }}</strong>
+              <div class="text-muted" style="font-size:0.8rem;">{{ c.title }}</div>
+            </td>
+            <td><span class="badge {{ status_badge_class(c.status) }}">{{ c.status.replace('_', ' ') }}</span></td>
+            <td style="font-size:0.8rem;">
+              <span class="badge {{ 'badge-rejected' if c.is_sla_breached or c.is_escalated else 'badge-resolved' }}">{{ c.sla_status_label }}</span>
+            </td>
+            <td>{{ c.worker.name if c.worker else 'Unassigned' }}</td>
+            <td><a href="{{ url_for('admin.complaint_details', complaint_id=c.id) }}" class="btn btn-outline btn-sm">Inspect</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No complaints logged yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

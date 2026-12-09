@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Docket {{ complaint.ticket_id }} — NagarGlow e-Governance{% endblock %}
+{% block admin_breadcrumb %}Complaint Register / {{ complaint.ticket_id }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="flex-gap">
+      <h1 style="margin:0;" class="ticket-code">{{ complaint.ticket_id }}</h1>
+      <span class="badge {{ status_badge_class(complaint.status) }}">{{ complaint.status.replace('_', ' ') }}</span>
+      <span class="badge {{ priority_badge_class(complaint.priority) }}">{{ complaint.priority }}</span>
+    </div>
+    <p class="page-subtitle mt-1">{{ complaint.title }} &bull; Filed by {{ complaint.citizen.name if complaint.citizen else 'Citizen' }}</p>
+  </div>
+  <div class="flex-gap">
+    <a href="{{ url_for('admin.assign_worker', complaint_id=complaint.id) }}" class="btn btn-primary">Dispatch / Reassign Crew</a>
+    <a href="{{ url_for('admin.complaints') }}" class="btn btn-outline">&larr; Back to Register</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Official Docket &amp; Administrative Action</h2></div>
+    <p><strong>Fault Category:</strong> {{ complaint.category }}</p>
+    <p><strong>Municipal Ward:</strong> {{ complaint.ward }}</p>
+    <p><strong>Site Address:</strong> {{ complaint.address }}</p>
+    <p><strong>Pole ID:</strong> <span class="mono">{{ complaint.pole_number or "Not provided" }}</span></p>
+    <p><strong>Assigned Technician:</strong> {{ complaint.worker.name if complaint.worker else "Unassigned" }}</p>
+    <p><strong>Citizen Statement:</strong><br>{{ complaint.description }}</p>
+
+    <form method="POST" action="{{ url_for('admin.complaint_details', complaint_id=complaint.id) }}" class="mt-3" style="border-top:1px solid var(--border-subtle); padding-top:1rem;">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="status">Official Status Order</label>
+          <select id="status" name="status" class="form-control">
+            {% for s in statuses %}
+              <option value="{{ s }}" {{ 'selected' if complaint.status == s }}>{{ s.replace('_', ' ').title() }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="priority">Severity Classification</label>
+          <select id="priority" name="priority" class="form-control">
+            {% for p in priorities %}
+              <option value="{{ p }}" {{ 'selected' if complaint.priority == p }}>{{ p.title() }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="note">Officer Remarks</label>
+        <input type="text" id="note" name="note" class="form-control" placeholder="Enter official audit note or directive...">
+      </div>
+      <button type="submit" class="btn btn-secondary">Record Official Update</button>
+    </form>
+
+    <div class="card-header mt-3"><h2 class="card-title">Audit Trail</h2></div>
+    <ul class="timeline">
+      {% for entry in complaint.timeline %}
+      <li class="timeline-item">
+        <strong>{{ entry.status.replace('_', ' ').title() }}</strong> &bull;
+        <span class="text-muted" style="font-size:0.82rem;">{{ format_datetime(entry.created_at) }}</span>
+        <div>{{ entry.note }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">GIS Pin &amp; Photographic Evidence</h2></div>
+    {% if complaint.latitude and complaint.longitude %}
+      <div id="adminDetailMap" class="map-box mb-2" style="height:260px;"></div>
+      <p class="text-muted mono" style="font-size:0.82rem;">GPS: {{ complaint.latitude }}, {{ complaint.longitude }}</p>
+    {% else %}
+      <p class="text-muted">No GPS coordinates pinned.</p>
+    {% endif %}
+
+    {% if complaint.image_path %}
+      <h3 style="font-size:0.92rem; margin:1rem 0 0.5rem;">Citizen Submitted Photo</h3>
+      <img src="{{ url_for('static', filename=complaint.image_path) }}" alt="Complaint evidence" class="evidence-img">
+    {% endif %}
+    {% if complaint.repair_image_path %}
+      <h3 style="font-size:0.92rem; margin:1rem 0 0.5rem;">Post-Repair Verification Photo</h3>
+      <img src="{{ url_for('static', filename=complaint.repair_image_path) }}" alt="Repair proof" class="evidence-img">
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% if complaint.latitude and complaint.longitude %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.NagarGlowMap.initSinglePin("adminDetailMap", {{ complaint.latitude }}, {{ complaint.longitude }}, "{{ complaint.ticket_id }}");
+});
+</script>
+{% endif %}
+{% endblock %}

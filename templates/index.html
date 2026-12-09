@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}NagarGlow — Municipal Smart Streetlight &amp; ESG Platform{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <div class="hero-content">
+    <div class="hero-kicker">Smart City Public Infrastructure &bull; Live Grid</div>
+    <h1>Keeping Every Street Bright, Safe, and Energy-Accountable.</h1>
+    <p>
+      Real-time streetlight fault reporting, SLA-governed municipal dispatch, smart pole asset telemetry,
+      and CSR corridor ESG impact tracking in one unified civic platform.
+    </p>
+
+    <form method="POST" action="{{ url_for('public_track') }}" class="flex-gap mb-2" style="background:rgba(255,255,255,0.08); padding:0.5rem; border-radius:8px; border:1px solid rgba(255,255,255,0.16); max-width:480px;">
+      <input type="text" name="ticket_id" class="form-control mono" placeholder="Track Ticket (e.g. NG-2026-0001)" style="flex:1; min-width:180px; border:none;">
+      <button type="submit" class="btn btn-primary">Track Live</button>
+    </form>
+
+    <div class="flex-gap mt-1">
+      {% if current_user.is_authenticated %}
+        {% if current_user.role == 'citizen' %}
+          <a href="{{ url_for('citizen.report') }}" class="btn btn-primary">Report Streetlight Issue</a>
+          <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(255,255,255,0.3);">Citizen Dashboard</a>
+        {% elif current_user.role == 'admin' %}
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary">Open Command Center</a>
+          <a href="{{ url_for('admin.live_map') }}" class="btn btn-outline" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(255,255,255,0.3);">Live GIS Map</a>
+        {% else %}
+          <a href="{{ url_for('worker.dashboard') }}" class="btn btn-primary">Open Field Portal</a>
+          <a href="{{ url_for('worker.assigned_tasks') }}" class="btn btn-outline" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(255,255,255,0.3);">Assigned Tasks</a>
+        {% endif %}
+      {% else %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Report an Issue</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(255,255,255,0.3);">Citizen Sign In</a>
+        <a href="{{ url_for('auth.admin_login') }}" class="btn btn-outline" style="background:transparent; color:#cbd5e1; border-color:rgba(255,255,255,0.22);">Gov Admin Portal</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-media">
+    <img src="{{ url_for('static', filename='images/hero.png') }}" alt="Illuminated smart city boulevard at twilight">
+    <div class="hero-caption">Grid Uptime: {{ metrics.grid_uptime_pct }}% &bull; {{ metrics.operational_poles }}/{{ metrics.total_poles }} Smart Poles Active</div>
+  </div>
+</section>
+
+<!-- Real-World Operational & ESG Metrics -->
+<section class="grid-4 mb-2">
+  <div class="stat-card">
+    <div class="stat-label">Grid Uptime &amp; Assets</div>
+    <div class="stat-value">{{ metrics.grid_uptime_pct }}%</div>
+    <div class="stat-meta">{{ metrics.operational_poles }} of {{ metrics.total_poles }} smart poles online</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">SLA Compliance</div>
+    <div class="stat-value">{{ metrics.sla_compliance_rate }}%</div>
+    <div class="stat-meta">{{ metrics.resolved }}/{{ metrics.total }} tickets closed &bull; {{ metrics.avg_resolution_hours }}h avg</div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-label">Monthly Energy Saved</div>
+    <div class="stat-value">{{ metrics.monthly_kwh_saved }} <span style="font-size:1rem; font-weight:600;">kWh</span></div>
+    <div class="stat-meta">{{ metrics.co2_offset_kg }} kg CO&#8322; emissions offset</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label">Citizen Verification</div>
+    <div class="stat-value">{{ metrics.avg_citizen_rating if metrics.avg_citizen_rating else '4.8' }} <span style="font-size:1rem; color:var(--amber);">/ 5.0</span></div>
+    <div class="stat-meta">{{ metrics.available_workers }}/{{ metrics.total_workers }} field crews active</div>
+  </div>
+</section>
+
+<!-- Interactive Public Grid & CSR Transparency Map -->
+<section class="card mt-3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Live City Illumination &amp; Outage Transparency Map</h2>
+      <p class="text-muted" style="margin:0.15rem 0 0; font-size:0.84rem;">Real-time GIS telemetry of operational smart LED poles, CSR-adopted corridors, and active repair tickets.</p>
+    </div>
+    <div class="flex-gap" style="font-size:0.78rem;">
+      <span class="badge badge-resolved">Operational Pole</span>
+      <span class="badge badge-pending">Pending / Maintenance</span>
+      <span class="badge badge-rejected">Fault / Critical</span>
+    </div>
+  </div>
+  <div id="publicGridMap" class="map-box" style="height:380px;"></div>
+</section>
+
+<section class="mt-3">
+  <div class="flex-between mb-2">
+    <div>
+      <h2 style="margin:0 0 0.2rem; font-size:1.35rem;">End-to-End Civic Maintenance Workflow</h2>
+      <p class="text-muted" style="margin:0; font-size:0.92rem;">Closed-loop accountability from citizen mobile reporting to verified field restoration.</p>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <article class="photo-card">
+      <div class="photo-card-media">
+        <img src="{{ url_for('static', filename='images/illustrations/citizen_report.png') }}" alt="Citizen photographing unlit streetlight with smartphone">
+        <span class="step-badge">Step 01 &bull; Capture &amp; Pin</span>
+      </div>
+      <div class="photo-card-body">
+        <h3>Geotagged Citizen Reporting</h3>
+        <p>Residents select a smart pole ID or pin GPS coordinates, attach photo proof, and confirm existing neighborhood outages.</p>
+      </div>
+    </article>
+
+    <article class="photo-card">
+      <div class="photo-card-media">
+        <img src="{{ url_for('static', filename='images/illustrations/control_room.png') }}" alt="Municipal smart city command room monitoring GIS map">
+        <span class="step-badge">Step 02 &bull; SLA Dispatch</span>
+      </div>
+      <div class="photo-card-body">
+        <h3>Government Command &amp; GIS</h3>
+        <p>Municipal officers track SLA countdowns, monitor asset health, and auto-dispatch the closest qualified electrical crew.</p>
+      </div>
+    </article>
+
+    <article class="photo-card">
+      <div class="photo-card-media">
+        <img src="{{ url_for('static', filename='images/illustrations/repair_crew.png') }}" alt="Field technicians repairing streetlight from bucket lift">
+        <span class="step-badge">Step 03 &bull; Verify &amp; Rate</span>
+      </div>
+      <div class="photo-card-body">
+        <h3>Repair Proof &amp; Citizen Rating</h3>
+        <p>Technicians log replaced components and post-repair photos; citizens verify the restored light with a 5-star rating.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- Industrial & CSR Partnership Showcase -->
+<section class="card mt-3" style="background:linear-gradient(120deg, #0b1f3a 0%, #13315c 100%); color:#fff; border:none;">
+  <div class="grid-2" style="align-items:center;">
+    <div>
+      <div class="hero-kicker" style="margin-bottom:0.65rem;">PPP &amp; Industrial CSR Adoption</div>
+      <h2 style="color:#fff; margin:0 0 0.65rem; font-size:1.45rem;">Built for Smart City Authorities, Industrial Estates &amp; CSR Partners</h2>
+      <p style="color:#cbd5e1; margin:0 0 1rem; font-size:0.94rem;">
+        Industrial parks and corporate CSR sponsors can adopt municipal lighting corridors, track exact kWh energy savings,
+        audit SLA turnaround times, and verify citizen safety impact with transparent GIS telemetry.
+      </p>
+      <div class="flex-gap">
+        <a href="{{ url_for('auth.admin_login') }}" class="btn btn-primary btn-sm">Inspect Gov Command Demo</a>
+        <a href="{{ url_for('public_track', ticket_id='NG-2026-0002') }}" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(255,255,255,0.28);">View Sample Before/After Proof</a>
+      </div>
+    </div>
+    <div class="grid-2" style="gap:0.75rem;">
+      <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); border-radius:8px; padding:1rem;">
+        <div style="font-size:0.74rem; text-transform:uppercase; color:#fbbf24; font-weight:700;">Automated SLA Engine</div>
+        <div style="font-weight:700; margin-top:0.25rem;">4h Critical &bull; 12h High</div>
+        <div style="font-size:0.82rem; color:#cbd5e1; margin-top:0.2rem;">Auto-escalates hazards &amp; community-confirmed outages.</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); border-radius:8px; padding:1rem;">
+        <div style="font-size:0.74rem; text-transform:uppercase; color:#5eead4; font-weight:700;">IoT Asset Registry</div>
+        <div style="font-weight:700; margin-top:0.25rem;">Pole-Level Tracking</div>
+        <div style="font-size:0.82rem; color:#cbd5e1; margin-top:0.2rem;">Links every ticket to wattage, lamp type &amp; CSR sponsor.</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); border-radius:8px; padding:1rem;">
+        <div style="font-size:0.74rem; text-transform:uppercase; color:#93c5fd; font-weight:700;">GPS Crew Routing</div>
+        <div style="font-weight:700; margin-top:0.25rem;">Haversine Scoring</div>
+        <div style="font-size:0.82rem; color:#cbd5e1; margin-top:0.2rem;">Matches tasks by distance, ward &amp; active workload.</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); border-radius:8px; padding:1rem;">
+        <div style="font-size:0.74rem; text-transform:uppercase; color:#86efac; font-weight:700;">Audit &amp; ESG Export</div>
+        <div style="font-weight:700; margin-top:0.25rem;">Certified CSV &amp; Print</div>
+        <div style="font-size:0.82rem; color:#cbd5e1; margin-top:0.2rem;">Board-ready CO&#8322; offset &amp; compliance reports.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid-3 mt-3">
+  <div class="portal-grid-card citizen">
+    <div>
+      <div class="stat-label" style="color:#b45309;">Citizen Service</div>
+      <h3 style="margin:0.35rem 0;">Citizen Grievance Portal</h3>
+      <p class="text-muted" style="font-size:0.88rem; margin:0;">File streetlight complaints, auto-fill pole GPS, and verify completed repairs with star ratings.</p>
+    </div>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm">Citizen Sign In &rarr;</a>
+  </div>
+
+  <div class="portal-grid-card worker">
+    <div>
+      <div class="stat-label" style="color:var(--teal);">Field Operations</div>
+      <h3 style="margin:0.35rem 0;">Technician Dispatch Portal</h3>
+      <p class="text-muted" style="font-size:0.88rem; margin:0;">Navigate directly to poles, log replaced hardware parts, and upload post-repair photo proof.</p>
+    </div>
+    <a href="{{ url_for('auth.worker_login') }}" class="btn btn-teal btn-sm">Worker Sign In &rarr;</a>
+  </div>
+
+  <div class="portal-grid-card gov">
+    <div>
+      <div class="stat-label" style="color:#134074;">e-Governance</div>
+      <h3 style="margin:0.35rem 0;">Municipal Admin Portal</h3>
+      <p class="text-muted" style="font-size:0.88rem; margin:0;">Official Directorate command center for smart pole inventory, SLA monitoring, and CSV audits.</p>
+    </div>
+    <a href="{{ url_for('auth.admin_login') }}" class="btn btn-secondary btn-sm">Official Admin Sign In &rarr;</a>
+  </div>
+</section>
+
+<section class="card mt-3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Recently Resolved Across City Wards</h2>
+      <p class="text-muted" style="margin:0.15rem 0 0; font-size:0.84rem;">Verified public lighting restorations closed by municipal technicians.</p>
+    </div>
+    <a href="{{ url_for('public_track') }}" class="btn btn-outline btn-sm">Public Ticket Lookup</a>
+  </div>
+  {% if recent_resolved %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ticket ID</th>
+            <th>Issue</th>
+            <th>Ward</th>
+            <th>SLA</th>
+            <th>Citizen Rating</th>
+            <th>Resolved On</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in recent_resolved %}
+          <tr>
+            <td><strong class="ticket-code">{{ item.ticket_id }}</strong></td>
+            <td>{{ item.title }}</td>
+            <td>{{ item.ward }}</td>
+            <td><span class="badge badge-resolved">{{ item.sla_status_label }}</span></td>
+            <td>{{ item.citizen_rating ~ ' / 5' if item.citizen_rating else 'Pending' }}</td>
+            <td>{{ format_datetime(item.resolved_at) }}</td>
+            <td><a href="{{ url_for('public_track', ticket_id=item.ticket_id) }}" class="btn btn-outline btn-sm">Proof</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No resolved reports yet.</div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const poles = {{ poles | tojson }};
+  const complaints = {{ complaints_geo | tojson }};
+  window.NagarGlowMap.initLiveMap("publicGridMap", complaints, [], poles);
+});
+</script>
+{% endblock %}

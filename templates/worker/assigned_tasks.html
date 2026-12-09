@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Assigned Tasks — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/worker.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Assigned Field Tasks</h1>
+    <p class="page-subtitle">Manage your dispatched streetlight maintenance tickets.</p>
+  </div>
+  <div class="flex-gap">
+    <a href="{{ url_for('worker.assigned_tasks', status='active') }}" class="btn {{ 'btn-secondary' if selected_status == 'active' else 'btn-outline' }} btn-sm">Active</a>
+    <a href="{{ url_for('worker.assigned_tasks', status='assigned') }}" class="btn {{ 'btn-secondary' if selected_status == 'assigned' else 'btn-outline' }} btn-sm">Assigned</a>
+    <a href="{{ url_for('worker.assigned_tasks', status='in_progress') }}" class="btn {{ 'btn-secondary' if selected_status == 'in_progress' else 'btn-outline' }} btn-sm">In Progress</a>
+    <a href="{{ url_for('worker.assigned_tasks', status='all') }}" class="btn {{ 'btn-secondary' if selected_status == 'all' else 'btn-outline' }} btn-sm">All</a>
+  </div>
+</div>
+
+<div class="card">
+  {% if tasks %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Ticket</th>
+          <th>Issue &amp; Location</th>
+          <th>Pole</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Assigned On</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tasks %}
+        <tr>
+          <td><strong class="ticket-code">{{ t.ticket_id }}</strong></td>
+          <td>
+            <div><strong>{{ t.title }}</strong></div>
+            <div class="text-muted" style="font-size:0.82rem;">{{ t.address }} &bull; {{ t.ward }}</div>
+          </td>
+          <td>{{ t.pole_number or '—' }}</td>
+          <td><span class="badge {{ priority_badge_class(t.priority) }}">{{ t.priority }}</span></td>
+          <td><span class="badge {{ status_badge_class(t.status) }}">{{ t.status.replace('_', ' ') }}</span></td>
+          <td>{{ format_datetime(t.assigned_at or t.created_at) }}</td>
+          <td>
+            <div class="flex-gap">
+              <a href="{{ url_for('worker.task_details', complaint_id=t.id) }}" class="btn btn-outline btn-sm">Details</a>
+              {% if t.status != 'resolved' %}
+              <a href="{{ url_for('worker.update_status', complaint_id=t.id) }}" class="btn btn-teal btn-sm">Update</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No tasks in this view.</div>
+  {% endif %}
+</div>
+{% endblock %}

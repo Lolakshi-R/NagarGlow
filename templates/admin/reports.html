@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Official Reports &amp; CSV — NagarGlow e-Governance{% endblock %}
+{% block admin_breadcrumb %}Official Reports &amp; Audit Export{% endblock %}
+
+{% block content %}
+<div class="gov-report-seal">
+  <div>
+    <div class="gov-ministry-line">Directorate of Public Lighting &bull; Certified Audit Register</div>
+    <h1 style="margin:0.15rem 0 0; font-size:1.45rem;">Official Grievance, SLA &amp; ESG Report</h1>
+    <p class="page-subtitle">SLA Compliance: {{ metrics.sla_compliance_rate }}% &bull; Grid Uptime: {{ metrics.grid_uptime_pct }}% &bull; Monthly Savings: {{ metrics.monthly_kwh_saved }} kWh</p>
+  </div>
+  <div class="flex-gap">
+    <button type="button" onclick="window.print()" class="btn btn-outline">Print Audit Copy</button>
+    <a href="{{ url_for('admin.export_reports', status=selected_status, ward=selected_ward, priority=selected_priority) }}" class="btn btn-primary">
+      Download CSV Report
+    </a>
+  </div>
+</div>
+
+<div class="card mb-2">
+  <form method="GET" action="{{ url_for('admin.reports') }}" class="filter-bar">
+    <div class="form-group">
+      <label class="form-label" for="status">Status</label>
+      <select id="status" name="status" class="form-control">
+        <option value="all" {{ 'selected' if selected_status == 'all' }}>All</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {{ 'selected' if selected_status == s }}>{{ s.replace('_', ' ').title() }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="priority">Priority</label>
+      <select id="priority" name="priority" class="form-control">
+        <option value="all" {{ 'selected' if selected_priority == 'all' }}>All</option>
+        {% for p in priorities %}
+          <option value="{{ p }}" {{ 'selected' if selected_priority == p }}>{{ p.title() }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="ward">Ward</label>
+      <select id="ward" name="ward" class="form-control">
+        <option value="all" {{ 'selected' if selected_ward == 'all' }}>All Wards</option>
+        {% for w in wards %}
+          <option value="{{ w }}" {{ 'selected' if selected_ward == w }}>{{ w }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Generate Extract</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Certified Docket Entries ({{ complaints|length }})</h2>
+  </div>
+  {% if complaints %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Docket ID</th>
+          <th>Title</th>
+          <th>Ward</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>SLA</th>
+          <th>Parts Replaced</th>
+          <th>Rating</th>
+          <th>Closed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in complaints %}
+        <tr>
+          <td><a href="{{ url_for('admin.complaint_details', complaint_id=c.id) }}"><strong class="ticket-code">{{ c.ticket_id }}</strong></a></td>
+          <td>{{ c.title }}</td>
+          <td>{{ c.ward }}</td>
+          <td><span class="badge {{ priority_badge_class(c.priority) }}">{{ c.priority }}</span></td>
+          <td><span class="badge {{ status_badge_class(c.status) }}">{{ c.status.replace('_', ' ') }}</span></td>
+          <td>{{ c.sla_status_label }}</td>
+          <td>{{ c.parts_replaced or '—' }}</td>
+          <td>{{ c.citizen_rating ~ '/5' if c.citizen_rating else '—' }}</td>
+          <td>{{ format_datetime(c.resolved_at) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No complaint records match the selected filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

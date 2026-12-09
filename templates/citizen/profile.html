@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}My Profile — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/citizen.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Citizen Profile</h1>
+    <p class="page-subtitle">Manage your contact details, neighborhood ward, and account password.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Account Information</h2></div>
+    <form method="POST" action="{{ url_for('citizen.profile') }}">
+      <div class="form-group">
+        <label class="form-label" for="name">Full Name</label>
+        <input type="text" id="name" name="name" class="form-control" value="{{ current_user.name }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-control" value="{{ current_user.email }}" disabled>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="phone">Phone</label>
+        <input type="text" id="phone" name="phone" class="form-control" value="{{ current_user.phone or '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ward">Ward</label>
+        <select id="ward" name="ward" class="form-control">
+          {% for ward in wards %}
+            <option value="{{ ward }}" {{ 'selected' if ward == current_user.ward }}>{{ ward }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="address">Address</label>
+        <input type="text" id="address" name="address" class="form-control" value="{{ current_user.address or '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="new_password">New Password (leave blank to keep current)</label>
+        <input type="password" id="new_password" name="new_password" class="form-control" minlength="6" placeholder="Min. 6 characters">
+      </div>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Contribution Summary</h2></div>
+    <p><strong>Role:</strong> Citizen Reporter</p>
+    <p><strong>Member Since:</strong> {{ format_datetime(current_user.created_at, "%b %d, %Y") }}</p>
+    <div class="grid-2 mt-2">
+      <div class="stat-card">
+        <div class="stat-label">Total Reports</div>
+        <div class="stat-value">{{ stats.total }}</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Resolved</div>
+        <div class="stat-value">{{ stats.resolved }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

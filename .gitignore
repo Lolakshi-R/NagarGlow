@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+
+# Flask & Environment
+.env
+instance/
+*.log
+
+# Database & Uploads
+database/*.db-journal
+static/uploads/complaints/*
+!static/uploads/complaints/.gitkeep
+static/uploads/repairs/*
+!static/uploads/repairs/.gitkeep
+
+# Testing & IDE
+.pytest_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

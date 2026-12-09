@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}NagarGlow — Municipal Smart Streetlight Governance{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% if current_user.is_authenticated and current_user.role == 'admin' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  {% endif %}
+  {% block extra_css %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+</head>
+<body class="{{ 'admin-gov-body' if current_user.is_authenticated and current_user.role == 'admin' else '' }}">
+  <div class="tricolor-strip"></div>
+  <div class="utility-bar">
+    <div class="container utility-bar-inner">
+      <div class="utility-tag">
+        <span>Municipal Corporation &bull; Directorate of Public Lighting &amp; Smart Infrastructure</span>
+      </div>
+      <div class="utility-tag">
+        <span class="live-dot"></span>
+        <span>24&times;7 Civic Lighting Helpline: 1800-11-4569</span>
+      </div>
+    </div>
+  </div>
+
+  {% if current_user.is_authenticated and current_user.role == 'admin' %}
+  <!-- Official Government e-Governance Admin Masthead -->
+  <header class="gov-masthead">
+    <div class="gov-masthead-inner">
+      <a href="{{ url_for('admin.dashboard') }}" class="gov-emblem-block" style="text-decoration:none;">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Municipal Seal">
+        <div>
+          <div class="gov-ministry-line">Government Civic Infrastructure Portal &bull; e-Governance</div>
+          <div class="gov-portal-name">NagarGlow Municipal Command Center</div>
+          <div class="gov-portal-dept">Department of Urban Streetlight Operations &amp; Maintenance</div>
+        </div>
+      </a>
+
+      <div class="gov-officer-bar">
+        <div class="gov-officer-tag">
+          <small>Nodal Officer</small>
+          <strong>{{ current_user.name }}</strong>
+        </div>
+        <div class="notif-wrapper">
+          <button type="button" class="notif-bell" id="notifBellBtn" title="Official Alerts" style="background:#0b2545; border-color:#0b2545;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-count" id="notifCountBadge" style="{{ 'display:none;' if unread_notifications_count == 0 else '' }}">
+              {{ unread_notifications_count }}
+            </span>
+          </button>
+          <div class="notif-panel" id="notifPanel">
+            <div class="notif-panel-header">
+              <span>Official Dispatch Alerts</span>
+              <button type="button" class="btn btn-outline btn-sm" id="markAllReadBtn">Mark all read</button>
+            </div>
+            <div class="notif-list" id="notifList">
+              <div class="notif-item text-muted">Loading...</div>
+            </div>
+          </div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary btn-sm">Sign Out</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="gov-shell">
+    <aside class="gov-sidebar" aria-label="Government Admin Navigation">
+      <div class="gov-nav-section">Command &amp; Monitoring</div>
+      <ul class="gov-sidebar-nav">
+        <li><a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">Command Dashboard</a></li>
+        <li><a href="{{ url_for('admin.complaints') }}" class="{{ 'active' if request.endpoint in ['admin.complaints', 'admin.complaint_details', 'admin.assign_worker'] }}">Complaint Register</a></li>
+        <li><a href="{{ url_for('admin.live_map') }}" class="{{ 'active' if request.endpoint == 'admin.live_map' }}">Live GIS Outage Map</a></li>
+        <li><a href="{{ url_for('admin.poles') }}" class="{{ 'active' if request.endpoint == 'admin.poles' }}">Smart Pole Inventory</a></li>
+      </ul>
+
+      <div class="gov-nav-section">Crew &amp; Dispatch</div>
+      <ul class="gov-sidebar-nav">
+        <li><a href="{{ url_for('admin.workers') }}" class="{{ 'active' if request.endpoint == 'admin.workers' }}">Field Crew Roster</a></li>
+        <li><a href="{{ url_for('admin.add_worker') }}" class="{{ 'active' if request.endpoint == 'admin.add_worker' }}">Register Technician</a></li>
+      </ul>
+
+      <div class="gov-nav-section">Governance &amp; Audit</div>
+      <ul class="gov-sidebar-nav">
+        <li><a href="{{ url_for('admin.analytics') }}" class="{{ 'active' if request.endpoint == 'admin.analytics' }}">SLA, ESG &amp; Analytics</a></li>
+        <li><a href="{{ url_for('admin.reports') }}" class="{{ 'active' if request.endpoint == 'admin.reports' }}">Official Reports &amp; CSV</a></li>
+        <li><a href="{{ url_for('index') }}">Public Transparency View</a></li>
+      </ul>
+
+      <div class="gov-sidebar-badge">
+        <div style="font-weight:700; color:#fff; margin-bottom:0.25rem;">SLA Mandate</div>
+        <div>Critical hazards: 4h SLA &bull; High: 12h &bull; Medium: 24h &bull; Low: 48h.</div>
+      </div>
+    </aside>
+
+    <main class="gov-workspace">
+      <div class="gov-breadcrumb">
+        <div>
+          <span>Municipal e-Governance</span> / <strong>{% block admin_breadcrumb %}Command Center{% endblock %}</strong>
+        </div>
+        <div class="mono" style="font-size:0.78rem;">JURISDICTION: ALL 6 WARDS</div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}" data-autohide="true">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" aria-label="Close">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  {% else %}
+  <!-- Standard Citizen / Worker / Public Navbar -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="NagarGlow Logo">
+        <span>
+          Nagar<span class="brand-accent">Glow</span>
+          <span class="brand-sub">Smart Streetlight Grid</span>
+        </span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+
+      <ul class="nav-links" id="navLinks">
+        {% if current_user.is_authenticated %}
+          {% if current_user.role == 'citizen' %}
+            <li><a href="{{ url_for('citizen.dashboard') }}" class="{{ 'active' if request.endpoint == 'citizen.dashboard' }}">Dashboard</a></li>
+            <li><a href="{{ url_for('citizen.report') }}" class="{{ 'active' if request.endpoint == 'citizen.report' }}">Report Issue</a></li>
+            <li><a href="{{ url_for('citizen.my_complaints') }}" class="{{ 'active' if request.endpoint == 'citizen.my_complaints' }}">My Complaints</a></li>
+            <li><a href="{{ url_for('citizen.track_complaint') }}" class="{{ 'active' if request.endpoint == 'citizen.track_complaint' }}">Track Ticket</a></li>
+            <li><a href="{{ url_for('citizen.profile') }}" class="{{ 'active' if request.endpoint == 'citizen.profile' }}">Profile</a></li>
+          {% elif current_user.role == 'worker' %}
+            <li><a href="{{ url_for('worker.dashboard') }}" class="{{ 'active' if request.endpoint == 'worker.dashboard' }}">Dashboard</a></li>
+            <li><a href="{{ url_for('worker.assigned_tasks') }}" class="{{ 'active' if request.endpoint == 'worker.assigned_tasks' }}">Assigned Tasks</a></li>
+            <li><a href="{{ url_for('worker.completed_tasks') }}" class="{{ 'active' if request.endpoint == 'worker.completed_tasks' }}">Completed</a></li>
+          {% endif %}
+        {% else %}
+          <li><a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">Home</a></li>
+          <li><a href="{{ url_for('public_track') }}" class="{{ 'active' if request.endpoint == 'public_track' }}">Track Ticket</a></li>
+          <li><a href="{{ url_for('auth.login') }}" class="{{ 'active' if request.endpoint == 'auth.login' }}">Citizen Login</a></li>
+          <li><a href="{{ url_for('auth.register') }}" class="{{ 'active' if request.endpoint == 'auth.register' }}">Register</a></li>
+          <li><a href="{{ url_for('auth.worker_login') }}" class="{{ 'active' if request.endpoint == 'auth.worker_login' }}">Worker Portal</a></li>
+          <li><a href="{{ url_for('auth.admin_login') }}" class="{{ 'active' if request.endpoint == 'auth.admin_login' }}">Government Admin</a></li>
+        {% endif %}
+      </ul>
+
+      {% if current_user.is_authenticated %}
+      <div class="nav-actions">
+        <span class="user-pill">{{ current_user.role.title() }}: {{ current_user.name.split()[0] }}</span>
+        <div class="notif-wrapper">
+          <button type="button" class="notif-bell" id="notifBellBtn" title="Notifications">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-count" id="notifCountBadge" style="{{ 'display:none;' if unread_notifications_count == 0 else '' }}">
+              {{ unread_notifications_count }}
+            </span>
+          </button>
+          <div class="notif-panel" id="notifPanel">
+            <div class="notif-panel-header">
+              <span>Notifications</span>
+              <button type="button" class="btn btn-outline btn-sm" id="markAllReadBtn">Mark all read</button>
+            </div>
+            <div class="notif-list" id="notifList">
+              <div class="notif-item text-muted">Loading...</div>
+            </div>
+          </div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm" style="background:transparent; color:#fff; border-color:rgba(255,255,255,0.28);">Logout</a>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}" data-autohide="true">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" aria-label="Close">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {{ self.content() }}
+    </div>
+  </main>
+  {% endif %}
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div><strong>NagarGlow</strong> &mdash; Directorate of Public Lighting &amp; Smart Street Illumination</div>
+      <div>Citizen Grievance Redressal &bull; GIS Crew Dispatch &bull; ESG Carbon &amp; Energy Telemetry</div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% if current_user.is_authenticated %}
+  <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+  {% endif %}
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

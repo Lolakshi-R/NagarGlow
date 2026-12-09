@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Completed Tasks — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/worker.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Completed Repairs</h1>
+    <p class="page-subtitle">History of streetlight complaints resolved by you.</p>
+  </div>
+  <a href="{{ url_for('worker.assigned_tasks') }}" class="btn btn-outline">Active Tasks</a>
+</div>
+
+<div class="card">
+  {% if tasks %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Ticket</th>
+          <th>Issue &amp; Address</th>
+          <th>Ward</th>
+          <th>Resolution Notes</th>
+          <th>Resolved On</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tasks %}
+        <tr>
+          <td><strong>{{ t.ticket_id }}</strong></td>
+          <td>
+            <div><strong>{{ t.title }}</strong></div>
+            <div class="text-muted" style="font-size:0.82rem;">{{ t.address }}</div>
+          </td>
+          <td>{{ t.ward }}</td>
+          <td>{{ t.resolution_notes or 'Completed' }}</td>
+          <td>{{ format_datetime(t.resolved_at) }}</td>
+          <td><a href="{{ url_for('worker.task_details', complaint_id=t.id) }}" class="btn btn-outline btn-sm">Details</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">You have not completed any repair tasks yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

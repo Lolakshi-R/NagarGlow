@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Track Complaint — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/citizen.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Track Complaint Progress</h1>
+    <p class="page-subtitle">Enter any ticket ID (e.g., NG-2026-0001 or NG-2026-0002) to inspect live repair stages, SLA compliance, and photo proof.</p>
+  </div>
+</div>
+
+<div class="card mb-2">
+  <form method="POST" action="{{ url_for('public_track') if is_public_view else url_for('citizen.track_complaint') }}" class="flex-gap">
+    <input type="text" name="ticket_id" value="{{ ticket_id }}" class="form-control mono" style="max-width:340px;" placeholder="Enter Ticket ID (NG-2026-0001)" required>
+    <button type="submit" class="btn btn-primary">Track Ticket</button>
+  </form>
+</div>
+
+{% if complaint %}
+<div class="card mb-2">
+  <div class="flex-between">
+    <div>
+      <h2 style="margin:0;"><span class="ticket-code">{{ complaint.ticket_id }}</span> &mdash; {{ complaint.title }}</h2>
+      <p class="text-muted" style="margin:0.25rem 0 0;">{{ complaint.address }} ({{ complaint.ward }}) &bull; {{ complaint.upvotes }} resident confirmation(s)</p>
+    </div>
+    <div class="flex-gap">
+      <span class="badge {{ status_badge_class(complaint.status) }}">{{ complaint.status.replace('_', ' ') }}</span>
+      <span class="badge {{ 'badge-rejected' if complaint.is_sla_breached or complaint.is_escalated else 'badge-resolved' }}">{{ complaint.sla_status_label }}</span>
+    </div>
+  </div>
+
+  {% set order = {'pending': 1, 'assigned': 2, 'in_progress': 3, 'resolved': 4, 'rejected': 4} %}
+  {% set step = order.get(complaint.status, 1) %}
+  <div class="track-stepper">
+    <div class="step-pill {{ 'done' if step > 1 else 'active' }}">1. Reported</div>
+    <div class="step-pill {{ 'done' if step > 2 else ('active' if step == 2 else '') }}">2. Technician Assigned</div>
+    <div class="step-pill {{ 'done' if step > 3 else ('active' if step == 3 else '') }}">3. Repair In Progress</div>
+    <div class="step-pill {{ 'done' if complaint.status == 'resolved' else ('active' if complaint.status == 'rejected' else '') }}">
+      4. {{ 'Rejected' if complaint.status == 'rejected' else 'Resolved' }}
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <ul class="timeline">
+        {% for entry in complaint.timeline %}
+        <li class="timeline-item">
+          <strong>{{ entry.status.replace('_', ' ').title() }}</strong> &bull;
+          <span class="text-muted" style="font-size:0.84rem;">{{ format_datetime(entry.created_at) }}</span>
+          <div>{{ entry.note }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if complaint.parts_replaced %}
+        <p class="mt-2"><strong>Hardware Replaced:</strong> {{ complaint.parts_replaced }}</p>
+      {% endif %}
+      {% if complaint.citizen_rating %}
+        <p><strong>Citizen Verification Rating:</strong> {{ complaint.citizen_rating }} / 5</p>
+      {% endif %}
+    </div>
+    <div class="grid-2">
+      {% if complaint.image_path %}
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; margin-bottom:0.35rem;">Before</div>
+        <img src="{{ url_for('static', filename=complaint.image_path) }}" alt="Fault photo" class="evidence-img" style="max-height:180px;">
+      </div>
+      {% endif %}
+      {% if complaint.repair_image_path %}
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; margin-bottom:0.35rem;">After Repair</div>
+        <img src="{{ url_for('static', filename=complaint.repair_image_path) }}" alt="Repair photo" class="evidence-img" style="max-height:180px;">
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if my_recent %}
+<div class="card">
+  <div class="card-header"><h2 class="card-title">{{ 'Live Sample Tickets' if is_public_view else 'Your Quick Tickets' }}</h2></div>
+  <div class="flex-gap">
+    {% for item in my_recent %}
+      <a href="{{ url_for('public_track' if is_public_view else 'citizen.track_complaint', ticket_id=item.ticket_id) }}" class="btn btn-outline btn-sm mono">
+        {{ item.ticket_id }} ({{ item.status.replace('_', ' ') }})
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

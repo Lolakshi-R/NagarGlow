@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}My Complaints — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/citizen.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My Complaints</h1>
+    <p class="page-subtitle">Filter and inspect all streetlight reports submitted under your account.</p>
+  </div>
+  <a href="{{ url_for('citizen.report') }}" class="btn btn-primary">+ Report New Issue</a>
+</div>
+
+<div class="card mb-2">
+  <form method="GET" action="{{ url_for('citizen.my_complaints') }}" class="flex-gap" style="align-items:flex-end;">
+    <div class="form-group" style="margin:0; flex:1; min-width:200px;">
+      <label class="form-label" for="search">Search</label>
+      <input type="text" id="search" name="search" value="{{ search_term }}" class="form-control" placeholder="Ticket ID, street, or pole...">
+    </div>
+    <div class="form-group" style="margin:0; min-width:170px;">
+      <label class="form-label" for="status">Status</label>
+      <select id="status" name="status" class="form-control">
+        <option value="all" {{ 'selected' if selected_status == 'all' }}>All Statuses</option>
+        <option value="pending" {{ 'selected' if selected_status == 'pending' }}>Pending</option>
+        <option value="assigned" {{ 'selected' if selected_status == 'assigned' }}>Assigned</option>
+        <option value="in_progress" {{ 'selected' if selected_status == 'in_progress' }}>In Progress</option>
+        <option value="resolved" {{ 'selected' if selected_status == 'resolved' }}>Resolved</option>
+        <option value="rejected" {{ 'selected' if selected_status == 'rejected' }}>Rejected</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    <a href="{{ url_for('citizen.my_complaints') }}" class="btn btn-outline">Reset</a>
+  </form>
+</div>
+
+<div class="card">
+  {% if complaints %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Ticket ID</th>
+          <th>Title &amp; Address</th>
+          <th>Ward</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Technician</th>
+          <th>Created</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in complaints %}
+        <tr data-complaint-row>
+          <td><strong class="ticket-code">{{ c.ticket_id }}</strong></td>
+          <td>
+            <div><strong>{{ c.title }}</strong></div>
+            <div class="text-muted" style="font-size:0.82rem;">{{ c.address }}</div>
+          </td>
+          <td>{{ c.ward }}</td>
+          <td><span class="badge {{ priority_badge_class(c.priority) }}">{{ c.priority }}</span></td>
+          <td><span class="badge {{ status_badge_class(c.status) }}">{{ c.status.replace('_', ' ') }}</span></td>
+          <td>{{ c.worker.name if c.worker else 'Pending Assignment' }}</td>
+          <td>{{ format_datetime(c.created_at) }}</td>
+          <td><a href="{{ url_for('citizen.complaint_details', complaint_id=c.id) }}" class="btn btn-outline btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No complaints match your filter criteria.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/complaints.js') }}"></script>
+{% endblock %}

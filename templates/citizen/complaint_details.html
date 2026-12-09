@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{{ complaint.ticket_id }} — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/citizen.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="flex-gap">
+      <h1 style="margin:0;" class="ticket-code">{{ complaint.ticket_id }}</h1>
+      <span class="badge {{ status_badge_class(complaint.status) }}">{{ complaint.status.replace('_', ' ') }}</span>
+      <span class="badge {{ priority_badge_class(complaint.priority) }}">{{ complaint.priority }}</span>
+      <span class="badge {{ 'badge-rejected' if complaint.is_sla_breached or complaint.is_escalated else 'badge-resolved' }}">{{ complaint.sla_status_label }}</span>
+    </div>
+    <p class="page-subtitle mt-1">{{ complaint.title }} &bull; {{ complaint.ward }} &bull; {{ complaint.upvotes }} resident confirmation(s)</p>
+  </div>
+  <div class="flex-gap">
+    {% if complaint.status not in ['resolved', 'rejected'] %}
+    <form method="POST" action="{{ url_for('citizen.confirm_outage', complaint_id=complaint.id) }}">
+      <button type="submit" class="btn btn-outline">Confirm Outage (+1)</button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('citizen.my_complaints') }}" class="btn btn-outline">&larr; Back to My Complaints</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Complaint Summary</h2></div>
+    <p><strong>Category:</strong> {{ complaint.category }}</p>
+    <p><strong>Address:</strong> {{ complaint.address }}</p>
+    <p><strong>Pole Number:</strong> <span class="mono">{{ complaint.pole_number or "Not specified" }}</span></p>
+    <p><strong>Assigned Technician:</strong> {{ complaint.worker.name if complaint.worker else "Awaiting dispatch" }}</p>
+    <p><strong>SLA Target:</strong> {{ complaint.sla_hours }} hours (Due {{ format_datetime(complaint.computed_sla_due) }})</p>
+    <p><strong>Submitted:</strong> {{ format_datetime(complaint.created_at) }}</p>
+    {% if complaint.resolved_at %}
+    <p><strong>Resolved:</strong> {{ format_datetime(complaint.resolved_at) }}</p>
+    {% endif %}
+    {% if complaint.parts_replaced %}
+    <p><strong>Components Replaced:</strong> {{ complaint.parts_replaced }}</p>
+    {% endif %}
+    <hr style="border:none; border-top:1px solid var(--border-subtle); margin:1rem 0;">
+    <p><strong>Description:</strong><br>{{ complaint.description }}</p>
+
+    {% if complaint.resolution_notes %}
+    <div class="alert alert-success mt-2">
+      <div><strong>Technician Resolution Note:</strong> {{ complaint.resolution_notes }}</div>
+    </div>
+    {% endif %}
+
+    {% if complaint.status == 'resolved' %}
+    <div class="card mt-2" style="background:#f8fafc;">
+      <div class="card-header" style="margin-bottom:0.75rem;">
+        <h3 class="card-title">Citizen Repair Verification</h3>
+      </div>
+      {% if complaint.citizen_rating %}
+        <p style="margin:0;"><strong>Your Rating:</strong> {{ complaint.citizen_rating }} / 5</p>
+        {% if complaint.citizen_feedback %}
+          <p class="text-muted" style="margin:0.35rem 0 0;">"{{ complaint.citizen_feedback }}"</p>
+        {% endif %}
+      {% else %}
+        <form method="POST" action="{{ url_for('citizen.rate_complaint', complaint_id=complaint.id) }}">
+          <div class="form-group">
+            <label class="form-label" for="rating">Rate Illumination &amp; Repair Quality (1–5)</label>
+            <select id="rating" name="rating" class="form-control">
+              <option value="5">5 &mdash; Excellent (Fully Restored)</option>
+              <option value="4">4 &mdash; Good</option>
+              <option value="3">3 &mdash; Satisfactory</option>
+              <option value="2">2 &mdash; Needs Follow-up</option>
+              <option value="1">1 &mdash; Still Not Working</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="feedback">Verification Comment (Optional)</label>
+            <input type="text" id="feedback" name="feedback" class="form-control" placeholder="Confirm if the street is properly lit now...">
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Submit Verification Rating</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card-header mt-3"><h2 class="card-title">Status Timeline</h2></div>
+    <ul class="timeline">
+      {% for entry in complaint.timeline %}
+      <li class="timeline-item">
+        <div><strong>{{ entry.status.replace('_', ' ').title() }}</strong> &mdash; <span class="text-muted" style="font-size:0.82rem;">{{ format_datetime(entry.created_at) }}</span></div>
+        <div style="font-size:0.9rem;">{{ entry.note }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Location &amp; Before / After Proof</h2></div>
+    {% if complaint.latitude and complaint.longitude %}
+      <div id="detailMap" class="map-box mb-2" style="height:240px;"></div>
+      <p class="text-muted mono" style="font-size:0.82rem;">GPS: {{ complaint.latitude }}, {{ complaint.longitude }}</p>
+    {% else %}
+      <p class="text-muted">No GPS pin was attached to this complaint.</p>
+    {% endif %}
+
+    <div class="grid-2 mt-2">
+      <div>
+        <h3 style="font-size:0.88rem; margin:0 0 0.45rem;">Before (Reported Fault)</h3>
+        {% if complaint.image_path %}
+          <img src="{{ url_for('static', filename=complaint.image_path) }}" alt="Reported issue" class="evidence-img" style="max-height:220px;">
+        {% else %}
+          <div class="empty-state" style="border:1px dashed var(--border); border-radius:8px; padding:1.5rem;">No fault photo uploaded</div>
+        {% endif %}
+      </div>
+      <div>
+        <h3 style="font-size:0.88rem; margin:0 0 0.45rem;">After (Repair Proof)</h3>
+        {% if complaint.repair_image_path %}
+          <img src="{{ url_for('static', filename=complaint.repair_image_path) }}" alt="Repair verification" class="evidence-img" style="max-height:220px;">
+        {% else %}
+          <div class="empty-state" style="border:1px dashed var(--border); border-radius:8px; padding:1.5rem;">Pending repair completion</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% if complaint.latitude and complaint.longitude %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.NagarGlowMap.initSinglePin("detailMap", {{ complaint.latitude }}, {{ complaint.longitude }}, "{{ complaint.ticket_id }}");
+});
+</script>
+{% endif %}
+{% endblock %}

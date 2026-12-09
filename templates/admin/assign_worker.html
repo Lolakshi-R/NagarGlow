@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Dispatch Crew {{ complaint.ticket_id }} — NagarGlow e-Governance{% endblock %}
+{% block admin_breadcrumb %}Complaint Register / {{ complaint.ticket_id }} / Dispatch{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Issue Field Dispatch Order</h1>
+    <p class="page-subtitle"><span class="ticket-code">{{ complaint.ticket_id }}</span> &mdash; {{ complaint.title }} ({{ complaint.ward }})</p>
+  </div>
+  <div class="flex-gap">
+    <form method="POST" action="{{ url_for('admin.assign_worker', complaint_id=complaint.id) }}">
+      <input type="hidden" name="auto_assign" value="1">
+      <button type="submit" class="btn btn-teal">Auto-Assign Optimal Worker</button>
+    </form>
+    <a href="{{ url_for('admin.complaint_details', complaint_id=complaint.id) }}" class="btn btn-outline">&larr; Back to Docket</a>
+  </div>
+</div>
+
+<div class="card mb-2">
+  <div class="flex-between">
+    <div>
+      <strong>Site Location:</strong> {{ complaint.address }} &bull;
+      <strong>Severity:</strong> <span class="badge {{ priority_badge_class(complaint.priority) }}">{{ complaint.priority }}</span>
+    </div>
+    <div>
+      <strong>Current Assignment:</strong> {{ complaint.worker.name if complaint.worker else 'Unassigned' }}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Ranked Municipal Technicians (Duty Status, Ward Match, Active Load &amp; Distance)</h2></div>
+  {% if ranked_workers %}
+    {% for item in ranked_workers %}
+    {% set w = item.worker %}
+    <div class="worker-rank-card {{ 'recommended' if loop.first and w.is_available }}">
+      <div>
+        <div class="flex-gap">
+          <strong>{{ w.name }}</strong>
+          {% if loop.first and w.is_available %}
+            <span class="badge badge-resolved">Recommended</span>
+          {% endif %}
+          {% if item.ward_match %}
+            <span class="badge badge-assigned">Ward Match</span>
+          {% endif %}
+          {% if not w.is_available %}
+            <span class="badge badge-pending">Busy / Off-Shift</span>
+          {% endif %}
+        </div>
+        <div class="text-muted" style="font-size:0.84rem; margin-top:0.2rem;">
+          {{ w.specialization }} &bull; {{ w.ward }} &bull; Active Load: {{ item.active_load }}
+          {% if item.distance_km is not none %} &bull; ~{{ item.distance_km }} km from site{% endif %}
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('admin.assign_worker', complaint_id=complaint.id) }}" class="flex-gap">
+        <input type="hidden" name="worker_id" value="{{ w.id }}">
+        <input type="text" name="note" class="form-control" style="width:210px;" placeholder="Work order note (optional)">
+        <button type="submit" class="btn btn-primary btn-sm">Assign</button>
+      </form>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">No active workers found. <a href="{{ url_for('admin.add_worker') }}">Register a technician first</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+.auth-shell {
+  max-width: 470px;
+  margin: 1.5rem auto;
+}
+
+.auth-shell.wide {
+  max-width: 600px;
+}
+
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 2rem;
+  box-shadow: var(--shadow-md);
+}
+
+.auth-card.gov-auth {
+  border-top: 4px solid #0b2545;
+  border-radius: 8px;
+}
+
+.auth-badge {
+  display: inline-block;
+  padding: 0.25rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--amber-soft);
+  color: #92400e;
+  margin-bottom: 0.75rem;
+}
+
+.auth-badge.admin {
+  background: #e0e7ff;
+  color: #1e3a8a;
+}
+
+.auth-badge.worker {
+  background: var(--teal-soft);
+  color: #115e59;
+}
+
+.auth-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.5rem;
+}
+
+.auth-subtitle {
+  margin: 0 0 1.4rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.demo-box {
+  margin-top: 1.25rem;
+  padding: 0.8rem 1rem;
+  background: var(--surface-alt);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.15rem;
+  font-size: 0.86rem;
+}

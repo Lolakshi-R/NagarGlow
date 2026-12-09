@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Task {{ task.ticket_id }} — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/worker.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="flex-gap">
+      <h1 style="margin:0;" class="ticket-code">{{ task.ticket_id }}</h1>
+      <span class="badge {{ status_badge_class(task.status) }}">{{ task.status.replace('_', ' ') }}</span>
+      <span class="badge {{ priority_badge_class(task.priority) }}">{{ task.priority }}</span>
+      <span class="badge {{ 'badge-rejected' if task.is_sla_breached or task.is_escalated else 'badge-resolved' }}">{{ task.sla_status_label }}</span>
+    </div>
+    <p class="page-subtitle mt-1">{{ task.title }} &bull; {{ task.ward }}</p>
+  </div>
+  <div class="flex-gap">
+    {% if task.latitude and task.longitude %}
+      <a href="https://www.google.com/maps/dir/?api=1&destination={{ task.latitude }},{{ task.longitude }}" target="_blank" rel="noopener" class="btn btn-primary">Navigate to Pole</a>
+    {% endif %}
+    {% if task.status != 'resolved' %}
+      <a href="{{ url_for('worker.update_status', complaint_id=task.id) }}" class="btn btn-teal">Update Status / Complete</a>
+    {% endif %}
+    <a href="{{ url_for('worker.assigned_tasks') }}" class="btn btn-outline">&larr; Back to Tasks</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Site Instructions</h2></div>
+    <p><strong>Category:</strong> {{ task.category }}</p>
+    <p><strong>Address:</strong> {{ task.address }}</p>
+    <p><strong>Pole ID:</strong> <span class="mono">{{ task.pole_number or "Not provided" }}</span></p>
+    <p><strong>SLA Deadline:</strong> {{ format_datetime(task.computed_sla_due) }}</p>
+    <p><strong>Citizen Contact:</strong> {{ task.citizen.name if task.citizen else '—' }} ({{ task.citizen.phone or 'No phone' }})</p>
+    <p><strong>Issue Description:</strong><br>{{ task.description }}</p>
+
+    {% if task.parts_replaced %}
+    <p><strong>Parts Replaced:</strong> {{ task.parts_replaced }}</p>
+    {% endif %}
+
+    {% if task.resolution_notes %}
+    <div class="alert alert-success mt-2">
+      <div><strong>Resolution Notes:</strong> {{ task.resolution_notes }}</div>
+    </div>
+    {% endif %}
+
+    <div class="card-header mt-3"><h2 class="card-title">Task Timeline</h2></div>
+    <ul class="timeline">
+      {% for entry in task.timeline %}
+      <li class="timeline-item">
+        <strong>{{ entry.status.replace('_', ' ').title() }}</strong> &bull;
+        <span class="text-muted" style="font-size:0.82rem;">{{ format_datetime(entry.created_at) }}</span>
+        <div>{{ entry.note }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Pole Location &amp; Photos</h2></div>
+    {% if task.latitude and task.longitude %}
+      <div id="workerTaskMap" class="map-box mb-2" style="height:260px;"></div>
+      <p class="text-muted mono" style="font-size:0.82rem;">GPS: {{ task.latitude }}, {{ task.longitude }}</p>
+    {% else %}
+      <p class="text-muted">No GPS pin attached.</p>
+    {% endif %}
+
+    {% if task.image_path %}
+      <h3 style="font-size:0.95rem; margin:1rem 0 0.5rem;">Reported Fault Photo</h3>
+      <img src="{{ url_for('static', filename=task.image_path) }}" alt="Reported issue" class="evidence-img">
+    {% endif %}
+
+    {% if task.repair_image_path %}
+      <h3 style="font-size:0.95rem; margin:1rem 0 0.5rem;">Repair Proof Photo</h3>
+      <img src="{{ url_for('static', filename=task.repair_image_path) }}" alt="Repair proof" class="evidence-img">
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% if task.latitude and task.longitude %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.NagarGlowMap.initSinglePin("workerTaskMap", {{ task.latitude }}, {{ task.longitude }}, "{{ task.ticket_id }}");
+});
+</script>
+{% endif %}
+{% endblock %}

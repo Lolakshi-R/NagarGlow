@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}403 Forbidden — NagarGlow{% endblock %}
+{% block content %}
+<div class="card empty-state" style="max-width:540px; margin:2rem auto;">
+  <h1 style="font-size:3rem; margin:0; color:var(--red);">403</h1>
+  <h2>Access Restricted</h2>
+  <p class="text-muted">You do not have permission to view this portal page with your current role.</p>
+  <a href="{{ url_for('index') }}" class="btn btn-primary mt-2">Return Home</a>
+</div>
+{% endblock %}

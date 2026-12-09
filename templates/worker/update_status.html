@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Update Task {{ task.ticket_id }} — NagarGlow{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/worker.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/citizen.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Update Repair Status</h1>
+    <p class="page-subtitle"><span class="ticket-code">{{ task.ticket_id }}</span> &mdash; {{ task.title }} ({{ task.address }})</p>
+  </div>
+  <a href="{{ url_for('worker.task_details', complaint_id=task.id) }}" class="btn btn-outline">&larr; Back to Details</a>
+</div>
+
+<div class="card" style="max-width:760px;">
+  <form method="POST" action="{{ url_for('worker.update_status', complaint_id=task.id) }}" enctype="multipart/form-data">
+    <div class="form-group">
+      <label class="form-label" for="status">Select New Status *</label>
+      <select id="status" name="status" class="form-control" required>
+        <option value="in_progress" {{ 'selected' if task.status == 'assigned' }}>In Progress (Arrived on site / Repairing)</option>
+        <option value="resolved" {{ 'selected' if task.status == 'in_progress' }}>Resolved (Repair completed &amp; tested)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="parts_replaced">Components / Parts Replaced (Optional)</label>
+      <input type="text" id="parts_replaced" name="parts_replaced" class="form-control" value="{{ task.parts_replaced or '' }}" placeholder="e.g., 90W LED Driver Module, Surge Arrestor, Timer Relay">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="note">Field Progress / Timeline Note</label>
+      <input type="text" id="note" name="note" class="form-control" placeholder="e.g., Replaced burnt LED driver and checked voltage.">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="resolution_notes">Resolution Summary (shown to citizen on closure)</label>
+      <textarea id="resolution_notes" name="resolution_notes" class="form-control" placeholder="Parts replaced, testing results, and safety verification...">{{ task.resolution_notes or '' }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="repairPhotoInput">Upload Post-Repair Photo Proof</label>
+      <input type="file" id="repairPhotoInput" name="repair_photo" class="form-control" accept="image/*">
+      <img id="repairPhotoPreview" class="camera-preview" alt="Repair preview">
+    </div>
+
+    <div class="camera-panel mb-2">
+      <div class="flex-between">
+        <strong style="font-size:0.9rem;">Or Capture Repair Photo via Camera</strong>
+        <div class="flex-gap">
+          <button type="button" id="startRepairCam" class="btn btn-outline btn-sm">Open Camera</button>
+          <button type="button" id="captureRepairCam" class="btn btn-primary btn-sm" disabled>Capture</button>
+          <button type="button" id="stopRepairCam" class="btn btn-outline btn-sm" disabled>Stop</button>
+        </div>
+      </div>
+      <video id="repairCamVideo" class="camera-preview" autoplay playsinline></video>
+      <canvas id="repairCamCanvas" style="display:none;"></canvas>
+      <input type="hidden" id="capturedRepairImageInput" name="captured_repair_image">
+      <img id="capturedRepairPreviewImg" class="camera-preview" alt="Captured repair photo">
+    </div>
+
+    <button type="submit" class="btn btn-teal" style="width:100%; padding:0.75rem;">Submit Status Update</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/worker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.NagarGlowCamera.init({
+    startBtnId: "startRepairCam",
+    captureBtnId: "captureRepairCam",
+    stopBtnId: "stopRepairCam",
+    videoId: "repairCamVideo",
+    canvasId: "repairCamCanvas",
+    hiddenInputId: "capturedRepairImageInput",
+    previewImgId: "capturedRepairPreviewImg"
+  });
+});
+</script>
+{% endblock %}

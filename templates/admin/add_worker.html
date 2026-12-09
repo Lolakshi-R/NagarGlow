@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Register Technician — NagarGlow e-Governance{% endblock %}
+{% block admin_breadcrumb %}Field Crew Roster / Register Technician{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Register Municipal Technician</h1>
+    <p class="page-subtitle">Enroll a qualified field electrician into the municipal streetlight dispatch roster.</p>
+  </div>
+  <a href="{{ url_for('admin.workers') }}" class="btn btn-outline">&larr; Back to Roster</a>
+</div>
+
+<div class="card" style="max-width:740px;">
+  <div class="card-header"><h2 class="card-title">Technician Enrollment Form</h2></div>
+  <form method="POST" action="{{ url_for('admin.add_worker') }}">
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="name">Full Name *</label>
+        <input type="text" id="name" name="name" class="form-control" required placeholder="e.g., Arjun Patel">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email">Official Email Address *</label>
+        <input type="email" id="email" name="email" class="form-control" required placeholder="arjun@nagarglow.in">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="phone">Contact Phone</label>
+        <input type="text" id="phone" name="phone" class="form-control" placeholder="+91 98100 44001">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Initial Portal Password</label>
+        <input type="password" id="password" name="password" class="form-control" value="worker123" required>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="ward">Primary Ward Jurisdiction</label>
+        <select id="ward" name="ward" class="form-control">
+          {% for w in wards %}
+            <option value="{{ w }}">{{ w }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="specialization">Trade Specialization</label>
+        <select id="specialization" name="specialization" class="form-control">
+          {% for spec in specializations %}
+            <option value="{{ spec }}">{{ spec }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="latitude">Depot Base Latitude</label>
+        <input type="text" id="latitude" name="latitude" class="form-control" value="28.6139">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="longitude">Depot Base Longitude</label>
+        <input type="text" id="longitude" name="longitude" class="form-control" value="77.2090">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-secondary mt-1">Register Field Technician</button>
+  </form>
+</div>
+{% endblock %}
